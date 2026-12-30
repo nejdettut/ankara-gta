@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gölge Takipçileri: Ankara</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#0e1319;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#c.era{filter:sepia(.85) contrast(1.05) saturate(.8)}
+.hidden{display:none!important}
+#loading{position:fixed;inset:0;background:#0e1319;display:flex;align-items:center;justify-content:center;font-size:20px;z-index:50}
+#menu{position:fixed;inset:0;background:linear-gradient(180deg,rgba(8,12,18,.72),rgba(8,12,18,.88));overflow:auto;padding:28px 20px 40px;z-index:20;text-align:center}
+#menu .city{font-size:clamp(20px,3.2vw,34px);letter-spacing:.7em;font-weight:700;color:#ffd54a;margin-top:2px;padding-left:.7em}
+#menu h1{font-size:clamp(30px,6vw,66px);letter-spacing:.12em;font-weight:800;margin-top:8px;background:linear-gradient(90deg,#ffd54a,#ff8a65);-webkit-background-clip:text;background-clip:text;color:transparent}
+#menu .sub{opacity:.8;margin:6px 0 22px;font-size:15px}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;max-width:1040px;margin:0 auto}
+.card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:14px 12px;color:#fff;cursor:pointer;text-align:center;transition:transform .12s,background .12s;font:inherit}
+.card:hover{transform:translateY(-3px);background:rgba(255,255,255,.15)}
+.card .ic{width:58px;height:58px;border-radius:50%;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:30px}
+.card .nm{font-weight:700;font-size:18px}.card .ag{opacity:.7;font-size:13px;margin-bottom:6px}
+.card .rl{font-size:13px;opacity:.9;min-height:34px}.card .ms{font-size:12px;color:#ffd54a;margin-top:8px}
+.note{max-width:760px;margin:22px auto 0;font-size:13px;opacity:.65;line-height:1.5}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10}
+.panel{background:rgba(10,14,20,.62);border:1px solid rgba(255,255,255,.12);border-radius:12px;backdrop-filter:blur(4px)}
+#mission{position:absolute;left:14px;top:14px;width:min(380px,56vw);padding:10px 14px}
+#mtitle{font-weight:700;font-size:14px;color:#ffd54a}
+#mstep{font-size:15px;margin-top:4px;line-height:1.35}
+#mdist{font-size:12px;opacity:.75;margin-top:4px}
+#mbarw{height:5px;background:rgba(255,255,255,.15);border-radius:3px;margin-top:8px;overflow:hidden}
+#mbar{height:100%;width:0;background:#ffd54a;transition:width .1s}
+#miniw{position:absolute;right:14px;top:14px;width:220px}
+#mini{width:220px;height:220px;border-radius:50%;border:3px solid rgba(255,255,255,.55);box-shadow:0 2px 12px rgba(0,0,0,.5);display:block}
+#loc{margin-top:6px;padding:6px 10px;font-size:13px;text-align:center}
+#bl{position:absolute;left:14px;bottom:14px;padding:10px 16px}
+#money{font-size:26px;font-weight:800;color:#8ee08e}
+#br{position:absolute;right:14px;bottom:14px;padding:10px 16px;text-align:right}
+#speed{font-size:30px;font-weight:800;min-height:36px}
+#radio{font-size:13px;opacity:.85}
+#prompt{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);font-size:18px;font-weight:700;text-shadow:0 2px 6px #000}
+#toasts{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;width:min(560px,60vw)}
+.toast{background:rgba(10,14,20,.8);border:1px solid rgba(255,255,255,.18);padding:8px 14px;border-radius:10px;font-size:14px;text-align:center;animation:in .25s;transition:opacity .4s}
+.toast.out{opacity:0}
+@keyframes in{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+#help{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);padding:10px 16px;font-size:13px;line-height:1.6;text-align:center;max-width:90vw}
+kbd{background:rgba(255,255,255,.18);border-radius:4px;padding:1px 6px;font-family:inherit;font-weight:700}
+#stars{color:#ffd54a;font-size:18px;letter-spacing:2px;min-height:22px}
+#hpw{height:8px;background:rgba(255,255,255,.18);border-radius:4px;margin-top:6px;overflow:hidden;width:150px}
+#hp{height:100%;width:100%;background:#e53935;transition:width .15s}
+#dead{position:fixed;inset:0;z-index:25;background:rgba(90,0,0,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;pointer-events:none}
+#dead div{font-size:clamp(46px,9vw,110px);font-weight:900;letter-spacing:.2em;color:#ff5252;text-shadow:0 4px 18px #000}
+#dead small{font-size:16px;opacity:.9}
+#bigmap{position:fixed;inset:0;z-index:30;background:rgba(6,9,13,.96);display:flex;align-items:center;justify-content:center}
+#bm{max-width:100%;max-height:calc(100% - 40px);cursor:crosshair;border:1px solid rgba(255,255,255,.2);border-radius:8px}
+#bmhint{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);font-size:13px;opacity:.8;white-space:nowrap}
+@media(max-width:720px){#miniw{width:130px}#mini{width:130px;height:130px}#loc{font-size:11px}#help{display:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="loading">Ankara yükleniyor…</div>
+<div id="menu">
+  <h1>GÖLGE TAKİPÇİLERİ</h1>
+  <div class="city">ANKARA</div>
+  <div class="sub">Açık dünya • Prototip v0.7 • Gerçek OpenStreetMap haritası: Çankaya, Altındağ, Mamak, Keçiören, Pursaklar, Yenimahalle, Etimesgut</div>
+  <div id="cards"></div>
+  <p class="note">Karakterini seç. Harita gerçek Ankara verisiyle (OpenStreetMap) çiziliyor: gerçek sokaklar, kaldırımlar, binalar, parklar ve raylar, gerçek ölçekte. Yeni: banliyö treni (Ankara Garı hattı), metro (Kızılay–Koru, istasyon girişlerinden in), Etimesgut havalimanında uçak, helikopter, simge yapılar ve mahalle renkleri. Haritadaki (M) bir yere tıklayıp ışınlanabilirsin. Veri: © OpenStreetMap katkıcıları (ODbL). Esenboğa, Sincan ve Gölbaşı için ek veri gerekiyor.</p>
+</div>
+<div id="hud" class="hidden">
+  <div id="mission" class="panel"><div id="mtitle"></div><div id="mstep"></div><div id="mdist"></div><div id="mbarw"><div id="mbar"></div></div></div>
+  <div id="miniw"><canvas id="mini" width="220" height="220"></canvas><div id="loc" class="panel"></div></div>
+  <div id="toasts"></div>
+  <div id="prompt"></div>
+  <div id="bl" class="panel"><div id="stars"></div><div id="money">0 ₺</div><div id="hpw"><div id="hp"></div></div></div>
+  <div id="br" class="panel"><div id="speed"></div><div id="radio"></div></div>
+  <div id="help" class="panel"><kbd>W A S D</kbd> yürü / sür &nbsp; <kbd>Shift</kbd> koş &nbsp; <kbd>E</kbd> araca bin / in &nbsp; <kbd>Space</kbd> el freni / zıpla &nbsp; <kbd>J</kbd> / sol tık yumruk &nbsp; <kbd>K</kbd> / sağ tık tekme &nbsp; <kbd>F</kbd> korna &nbsp; <kbd>R</kbd> radyo &nbsp; <kbd>Fare sürükle</kbd> kamera &nbsp; <kbd>M</kbd> harita &nbsp; <kbd>T</kbd> saat +3 &nbsp; <kbd>Y</kbd> yağmur &nbsp; <kbd>G</kbd> grafik kalitesi &nbsp; <kbd>H</kbd> yardım &nbsp; <kbd>Esc</kbd> menü</div>
+</div>
+<div id="dead" class="hidden"><div>ÖLDÜN</div><small>Hastaneye kaldırılıyorsun… −₺200</small></div>
+<div id="bigmap" class="hidden"><canvas id="bm"></canvas><div id="bmhint">M / Esc: kapat • Haritaya tıkla: oraya ışınlan (prototip)</div></div>
+<script>/*THREE*/</script>
+<script>/*GAME*/</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "ankara-gercek-harita-realistic-open-world",
+  "version": "1.0.0",
+  "description": "Ankara Gerçek Harita — Realistic 3D Open World (Three.js + Real OpenStreetMap Data)",
+  "scripts": {
+    "build": "node scripts/build.js",
+    "dev": "node scripts/dev.js",
+    "build:ps": "powershell -ExecutionPolicy Bypass -File build.ps1",
+    "dev:ps": "powershell -ExecutionPolicy Bypass -File serve.ps1",
+    "build:py": "python3 build.py"
+  }
+}

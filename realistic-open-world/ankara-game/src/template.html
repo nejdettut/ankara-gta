@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANKARA GERÇEK HARİTA — Realistic Open World</title>
+<style>
+:root{
+  --bg:#070a0f;
+  --glass:rgba(10,14,22,.76);
+  --glass-strong:rgba(9,13,20,.88);
+  --border:rgba(255,255,255,.11);
+  --border-hi:rgba(255,213,74,.42);
+  --gold:#ffd54a;
+  --amber:#f59e0b;
+  --cyan:#22d3ee;
+  --green:#34d399;
+  --red:#ef4444;
+  --text:#f8fafc;
+  --muted:#94a3b8;
+  --shadow:0 16px 48px rgba(0,0,0,.55);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Inter,sans-serif;color:var(--text);user-select:none;-webkit-font-smoothing:antialiased}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#c.era{filter:sepia(.85) contrast(1.05) saturate(.8)}
+.hidden{display:none!important}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar{width:7px;height:7px}
+::-webkit-scrollbar-track{background:rgba(255,255,255,.03)}
+::-webkit-scrollbar-thumb{background:rgba(255,213,74,.28);border-radius:99px}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,213,74,.5)}
+
+/* ================= LOADING ================= */
+#loading{
+  position:fixed;inset:0;
+  background:radial-gradient(circle at 50% 42%,rgba(23,32,48,.96) 0%,rgba(6,8,13,.99) 72%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  font-size:17px;font-weight:700;letter-spacing:.07em;z-index:50;color:#f1f5f9;
+  padding:24px;text-align:center;
+}
+#loading::before{
+  content:"";width:54px;height:54px;border-radius:50%;
+  border:3px solid rgba(255,213,74,.18);border-top-color:var(--gold);border-right-color:rgba(245,158,11,.65);
+  box-shadow:0 0 24px rgba(255,213,74,.24);
+  animation:spin .85s linear infinite;flex-shrink:0;
+}
+.load-msg{font-size:18px;font-weight:800;letter-spacing:.1em;color:#f8fafc;text-shadow:0 2px 14px rgba(0,0,0,.7)}
+.load-bar-track{
+  width:min(340px,76vw);height:5px;border-radius:99px;overflow:hidden;
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,213,74,.22);
+  box-shadow:0 0 18px rgba(0,0,0,.5);position:relative;
+}
+.load-bar-fill{
+  position:absolute;top:0;bottom:0;left:-42%;width:46%;border-radius:99px;
+  background:linear-gradient(90deg,rgba(245,158,11,.2) 0%,#f59e0b 35%,#ffd54a 70%,#fef3c7 100%);
+  box-shadow:0 0 14px rgba(255,213,74,.8);
+  animation:loadBarSweep 1.55s cubic-bezier(.4,0,.2,1) infinite;
+}
+@keyframes loadBarSweep{
+  0%{left:-46%;width:38%}
+  50%{left:28%;width:52%}
+  100%{left:104%;width:36%}
+}
+.load-tip{
+  margin-top:6px;max-width:min(540px,86vw);padding:8px 16px;border-radius:10px;
+  background:rgba(10,16,28,.72);border:1px solid rgba(255,255,255,.1);border-left:3px solid var(--gold);
+  font-size:12.5px;font-weight:600;letter-spacing:.02em;color:#cbd5e1;line-height:1.45;
+  transition:opacity .3s ease;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ================= AAA MENU ================= */
+#menu{
+  position:fixed;inset:0;z-index:20;overflow-y:auto;padding:22px 18px 42px;
+  background:linear-gradient(105deg,rgba(6,10,18,.84) 0%,rgba(8,14,26,.64) 55%,rgba(6,10,18,.34) 100%);
+  backdrop-filter:blur(5px);
+}
+.menu-shell{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:15px}
+.menu-header{
+  position:relative;overflow:hidden;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;
+  padding:18px 24px 20px;
+  background:linear-gradient(135deg,rgba(9,14,24,.76),rgba(12,18,30,.58));
+  border:1px solid rgba(255,255,255,.14);border-radius:18px;
+  box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.12);
+  backdrop-filter:blur(12px);
+}
+.menu-header::after{
+  content:"";position:absolute;left:24px;right:24px;bottom:0;height:2px;
+  background:linear-gradient(90deg,var(--gold) 0%,rgba(245,158,11,.55) 42%,rgba(34,211,238,.25) 75%,transparent 100%);
+  opacity:.85;pointer-events:none;
+}
+.brand{text-align:left}
+.brand-kicker{font-size:10.5px;font-weight:800;letter-spacing:.22em;color:#e2e8f0;text-transform:uppercase;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.studio-badge{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:3px 10px;border-radius:99px;
+  background:linear-gradient(135deg,rgba(255,213,74,.2),rgba(245,158,11,.1));
+  border:1px solid rgba(255,213,74,.45);color:var(--gold);
+  font-size:10.5px;font-weight:900;letter-spacing:.2em;
+  box-shadow:0 0 16px rgba(255,213,74,.16);
+}
+.brand-kicker .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
+.brand-meta{color:var(--muted);letter-spacing:.18em}
+#menu h1{
+  font-size:clamp(26px,3.8vw,42px);letter-spacing:.11em;font-weight:900;line-height:1.05;margin-top:6px;
+  background:linear-gradient(92deg,#fffbeb 0%,#ffd54a 46%,#f97316 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 3px 14px rgba(0,0,0,.45));
+}
+#menu .city{font-size:11.5px;letter-spacing:.4em;font-weight:800;color:var(--cyan);margin-top:4px;text-shadow:0 0 12px rgba(34,211,238,.28)}
+#menu .sub{font-size:12.5px;color:#cbd5e1;margin-top:5px}
+
+.header-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#btnContinueWrap{display:flex;align-items:center;gap:10px;background:rgba(245,158,11,.12);border:1px solid rgba(255,213,74,.35);padding:6px 8px 6px 14px;border-radius:12px}
+#continueMeta{font-size:12px;color:#fef3c7;white-space:nowrap}
+
+/* Buttons */
+.btn-gold,.btn-ghost,.btn-danger,.pill-btn,.seg-btn{
+  font:inherit;cursor:pointer;border:1px solid transparent;transition:transform .12s,background .15s,border-color .15s,box-shadow .15s;
+}
+.btn-gold{background:linear-gradient(135deg,#ffd54a,#f59e0b);color:#111827;font-weight:800;padding:10px 18px;border-radius:11px;box-shadow:0 6px 20px rgba(245,158,11,.28)}
+.btn-gold:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(245,158,11,.42)}
+.btn-gold:disabled,.btn-ghost:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-ghost{background:rgba(255,255,255,.07);color:var(--text);border-color:var(--border);font-weight:600;padding:10px 16px;border-radius:11px}
+.btn-ghost:hover{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28)}
+.btn-danger{background:rgba(239,68,68,.16);color:#fecaca;border-color:rgba(239,68,68,.4);font-weight:700;padding:9px 15px;border-radius:10px}
+.btn-danger:hover{background:rgba(239,68,68,.28)}
+.btn-sm{padding:7px 13px;font-size:12.5px;border-radius:9px}
+.btn-lg{padding:13px 26px;font-size:15px}
+
+/* Navigation Tabs */
+#menuTabs{display:flex;flex-wrap:wrap;gap:6px;padding:6px;background:rgba(8,13,22,.66);border:1px solid rgba(255,255,255,.13);border-radius:14px;backdrop-filter:blur(14px);box-shadow:0 10px 28px rgba(0,0,0,.35)}
+.mtab{flex:1 1 auto;min-width:105px;background:transparent;color:#cbd5e1;border:1px solid transparent;border-radius:10px;padding:10px 14px;font:600 13.5px inherit;cursor:pointer;transition:all .16s cubic-bezier(.16,1,.3,1);white-space:nowrap}
+.mtab:hover{background:rgba(255,255,255,.08);color:#fff}
+.mtab.active{background:linear-gradient(135deg,rgba(255,213,74,.22),rgba(245,158,11,.14));border-color:var(--border-hi);color:var(--gold);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 0 16px rgba(255,213,74,.14)}
+
+/* Panels */
+#menuPanels{background:rgba(8,13,22,.66);border:1px solid rgba(255,255,255,.13);border-radius:18px;padding:20px;box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.08);backdrop-filter:blur(14px)}
+.panel-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.panel-head h2{font-size:18px;font-weight:800;letter-spacing:.03em;color:#fff}
+.panel-head span{font-size:12.5px;color:var(--muted)}
+
+/* Play / Continue Tab */
+.save-hero{background:linear-gradient(135deg,rgba(245,158,11,.14),rgba(15,23,42,.68));border:1px solid rgba(255,213,74,.32);border-radius:14px;padding:20px;margin-bottom:16px}
+.save-hero-row{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.save-kicker{font-size:11px;font-weight:800;letter-spacing:.2em;color:var(--gold)}
+.save-title{font-size:22px;font-weight:800;margin-top:4px}
+.save-sub{font-size:13.5px;color:#cbd5e1;margin-top:4px}
+.save-badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.save-badges span{background:rgba(255,255,255,.08);border:1px solid var(--border);border-radius:99px;padding:4px 10px;font-size:12px}
+.empty-save{color:var(--muted);font-size:14px;padding:8px 0}
+.feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:10px}
+.fcard{background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:13px;padding:14px;transition:transform .2s cubic-bezier(.16,1,.3,1),border-color .2s,box-shadow .2s,background .2s}
+.fcard:hover{transform:translateY(-3px);background:rgba(255,255,255,.09);border-color:rgba(255,213,74,.38);box-shadow:0 12px 26px rgba(0,0,0,.38),0 0 18px rgba(255,213,74,.1)}
+.fcard .fic{font-size:22px;margin-bottom:6px}
+.fcard b{display:block;font-size:14px;color:#fef3c7;margin-bottom:3px}
+.fcard p{font-size:12.5px;color:var(--muted);line-height:1.45}
+
+/* Character Selection Cards (#cards preserved!) */
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:12px;max-width:1120px;margin:0 auto}
+.card{
+  position:relative;overflow:hidden;
+  background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(12,18,30,.52));
+  border:1px solid rgba(255,255,255,.13);border-radius:14px;padding:15px 13px;color:#fff;cursor:pointer;text-align:center;
+  transition:transform .2s cubic-bezier(.16,1,.3,1),background .2s,border-color .2s,box-shadow .2s;font:inherit;
+}
+.card:hover{
+  transform:translateY(-4px) scale(1.012);
+  background:linear-gradient(180deg,rgba(255,213,74,.13),rgba(15,23,42,.74));
+  border-color:rgba(255,213,74,.62);
+  box-shadow:0 16px 34px rgba(0,0,0,.48),0 0 24px rgba(255,213,74,.18),inset 0 1px 0 rgba(255,255,255,.18);
+}
+.card .ic{width:56px;height:56px;border-radius:50%;margin:0 auto 9px;display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 4px 16px rgba(0,0,0,.35);transition:transform .22s cubic-bezier(.16,1,.3,1)}
+.card:hover .ic{transform:scale(1.08)}
+.card .nm{font-weight:800;font-size:17px}
+.card .ag{color:var(--muted);font-size:12px;margin:2px 0 6px}
+.card .rl{font-size:12.5px;color:#cbd5e1;min-height:34px;line-height:1.35}
+.card .ms{font-size:12px;color:var(--gold);font-weight:700;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08)}
+
+/* Garage Tab */
+.color-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;font-size:12.5px;color:var(--muted)}
+#garageColors{display:flex;gap:8px;flex-wrap:wrap}
+.swatch{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.22);cursor:pointer;transition:transform .12s,border-color .12s}
+.swatch:hover{transform:scale(1.1)}
+.swatch.active{border-color:#fff;box-shadow:0 0 0 2px var(--gold)}
+#garageGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.gcard{background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;transition:transform .2s cubic-bezier(.16,1,.3,1),border-color .2s,box-shadow .2s,background .2s}
+.gcard:hover{transform:translateY(-3px);background:rgba(255,255,255,.085);border-color:rgba(255,213,74,.45);box-shadow:0 12px 28px rgba(0,0,0,.42),0 0 18px rgba(255,213,74,.12)}
+.ghead{display:flex;align-items:center;gap:11px}
+.gic{width:46px;height:46px;border-radius:12px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
+.gnm{font-weight:800;font-size:15.5px}
+.gtag{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.gdesc{font-size:12.5px;color:#cbd5e1;line-height:1.4;min-height:34px}
+.gstats{display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:var(--muted)}
+.gstats>div{display:flex;align-items:center;gap:8px}
+.gstats span{width:56px;flex-shrink:0}
+.sbar{flex:1;height:5px;background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden}
+.sbar i{display:block;height:100%;background:linear-gradient(90deg,var(--amber),var(--gold));border-radius:99px}
+
+/* Missions Tab */
+.missions-cols{display:grid;grid-template-columns:1fr 1.35fr;gap:16px}
+.mcol-title{font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin-bottom:10px}
+.mlist{display:flex;flex-direction:column;gap:9px}
+.mcard{display:flex;align-items:center;justify-content:space-between;gap:12px;background:rgba(255,255,255,.045);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.mcard.side{border-left:3px solid var(--cyan)}
+.mcard.done{border-color:rgba(52,211,153,.35);background:rgba(52,211,153,.06)}
+.mcard-main{min-width:0;flex:1}
+.mcard-top{display:flex;justify-content:space-between;gap:8px;font-size:11px;margin-bottom:3px}
+.mcard-type{color:var(--cyan);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.mcard-reward{color:var(--green);font-weight:800}
+.mcard-title{font-weight:700;font-size:14px}
+.mcard-desc{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.35}
+
+/* Map Tab */
+.map-tab-box{display:flex;flex-direction:column;gap:14px}
+.pill-grid{display:flex;flex-wrap:wrap;gap:8px}
+.pill-btn{background:rgba(255,255,255,.06);border:1px solid var(--border);color:#e2e8f0;padding:8px 13px;border-radius:99px;font-size:12.5px;font-weight:600}
+.pill-btn:hover{background:rgba(34,211,238,.15);border-color:rgba(34,211,238,.5);color:#fff}
+
+/* Settings Tab */
+#settingsContent{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}
+.sgroup{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:13px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.sgroup-title{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.12em;color:var(--gold)}
+.seg-row{display:flex;gap:6px}
+.seg-row.wrap{flex-wrap:wrap}
+.seg-btn{flex:1 1 auto;background:rgba(255,255,255,.06);border:1px solid var(--border);color:#cbd5e1;padding:8px 10px;border-radius:9px;font-size:12.5px;font-weight:600}
+.seg-btn:hover{background:rgba(255,255,255,.12);color:#fff}
+.seg-btn.active{background:rgba(255,213,74,.2);border-color:var(--gold);color:var(--gold)}
+.slider-row{display:flex;flex-direction:column;gap:4px}
+.slider-top{display:flex;justify-content:space-between;font-size:12.5px;color:#e2e8f0}
+.slider-val{color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums}
+input[type="range"]{width:100%;accent-color:var(--amber);cursor:pointer;height:5px}
+
+/* Controls Tab */
+#controlsGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:9px}
+.ctrl-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(255,255,255,.045);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+.ctrl-lbl{font-size:13px;color:#e2e8f0}
+.ctrl-bind{background:rgba(255,213,74,.14);border:1px solid rgba(255,213,74,.4);color:var(--gold);font:700 12px inherit;padding:5px 11px;border-radius:7px;cursor:pointer;min-width:68px;text-align:center}
+.ctrl-bind:hover{background:rgba(255,213,74,.26)}
+.ctrl-bind.listening{background:rgba(34,211,238,.25);border-color:var(--cyan);color:#cffafe;animation:pulseKey 1s ease-in-out infinite}
+@keyframes pulseKey{0%,100%{opacity:1}50%{opacity:.55}}
+.note{max-width:980px;margin:4px auto 0;font-size:12px;color:var(--muted);line-height:1.5;text-align:center}
+
+/* ================= GTA V AAA IN-GAME HUD ================= */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10}
+.panel{background:var(--glass);border:1px solid var(--border);border-radius:14px;backdrop-filter:blur(12px);box-shadow:0 8px 28px rgba(0,0,0,.38)}
+
+/* Top-Center Status Strip */
+#topstrip{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:5px 12px;border-radius:99px;font-size:12px;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+#topstrip .sep{width:1px;height:14px;background:rgba(255,255,255,.16)}
+#tclock{color:#fef3c7;font-variant-numeric:tabular-nums}
+#camBadge{color:var(--cyan)}
+#perf{color:var(--muted);font-variant-numeric:tabular-nums;font-size:11px}
+
+/* Top-Left Stack (Zero Overlap between Mission & GPS Pill) */
+.tl-stack{position:absolute;left:16px;top:16px;width:min(308px,26.5vw);display:flex;flex-direction:column;align-items:flex-start;gap:10px;z-index:11}
+
+/* Mission Box (Top-Left) */
+#mission{position:relative;left:auto;top:auto;width:100%;padding:10px 14px;border-left:3px solid var(--gold)}
+#mtitle{font-weight:800;font-size:13.5px;color:var(--gold);letter-spacing:.02em}
+#mstep{font-size:14px;margin-top:4px;line-height:1.35;color:#f1f5f9}
+#mdist{font-size:12px;color:#cbd5e1;margin-top:4px;font-variant-numeric:tabular-nums}
+#mbarw{height:5px;background:rgba(255,255,255,.12);border-radius:99px;margin-top:8px;overflow:hidden}
+#mbar{height:100%;width:0;background:linear-gradient(90deg,var(--amber),var(--gold));transition:width .1s}
+
+/* Active GPS Waypoint Pill */
+#gpspill{position:relative;left:auto;top:auto;display:flex;align-items:center;gap:10px;max-width:100%;padding:7px 13px;border-radius:11px;border-left:3px solid var(--cyan);font-size:12.5px}
+#gpsName{font-weight:700;color:#cffafe;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gpsDist{color:var(--cyan);font-weight:800;font-variant-numeric:tabular-nums;flex-shrink:0}
+
+/* Dynamic Busted Meter clearance below toasts */
+#bustedMeter{top:148px!important;z-index:16}
+
+/* Bottom-Left GTA V Tactical Rectangular Radar */
+#miniw{position:absolute;left:16px;bottom:16px;width:256px;z-index:12}
+#mini{
+  width:256px;height:156px;display:block;border-radius:6px;background:#0b1119;
+  border:2px solid rgba(226,232,240,.28);
+  box-shadow:0 12px 30px rgba(0,0,0,.72),0 0 0 2px rgba(6,10,16,.9),inset 0 0 0 1px rgba(255,255,255,.08);
+  transition:border-color .15s,box-shadow .15s;
+}
+#miniw.wanted-active #mini{animation:wantedRadarBorder .44s steps(2,end) infinite}
+@keyframes wantedRadarBorder{
+  0%{border-color:#ef4444;box-shadow:0 12px 30px rgba(0,0,0,.72),0 0 0 2px rgba(127,29,29,.88),0 0 18px rgba(239,68,68,.62)}
+  100%{border-color:#3b82f6;box-shadow:0 12px 30px rgba(0,0,0,.72),0 0 0 2px rgba(30,58,138,.88),0 0 18px rgba(59,130,246,.62)}
+}
+.radar-bars{
+  display:grid;grid-template-columns:2fr 1fr 1fr;gap:3px;height:7px;margin-top:4px;
+  padding:1px;background:rgba(5,9,15,.88);border-radius:3px;border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 4px 12px rgba(0,0,0,.55);
+}
+#hpw,#stamw,#radarNitrow{height:100%;width:100%;margin:0;border-radius:1.5px;overflow:hidden}
+#hpw{background:rgba(34,197,94,.22)}
+#hp{height:100%;width:100%;background:linear-gradient(90deg,#16a34a,#22c55e,#4ade80);transition:width .15s}
+#stamw{background:rgba(56,189,248,.22)}
+#stam{height:100%;width:100%;background:linear-gradient(90deg,#0284c7,#38bdf8,#7dd3fc);transition:width .1s}
+#radarNitrow{background:rgba(245,158,11,.22)}
+#radarNitro{height:100%;width:0%;background:linear-gradient(90deg,#d97706,#f59e0b,#fbbf24);transition:width .12s,filter .16s}
+#radarNitro.boosting{background:linear-gradient(90deg,#f59e0b,#38bdf8,#a855f7);box-shadow:0 0 10px rgba(56,189,248,.9)}
+#loc{
+  margin-top:5px;padding:4px 9px;font-size:11.5px;font-weight:700;text-align:left;letter-spacing:.02em;
+  color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  border-radius:6px;background:rgba(8,12,18,.78);border:1px solid rgba(255,255,255,.12);
+}
+
+/* Top-Right GTA V Wanted Stars & Cash Stack (#bl relocated) */
+#bl{
+  position:absolute;right:16px;top:16px;left:auto;bottom:auto;
+  text-align:right;background:transparent;border:none;box-shadow:none;backdrop-filter:none;
+  padding:0;min-width:0;display:flex;flex-direction:column;align-items:flex-end;gap:2px;
+}
+#stars{
+  color:#f8fafc;font-size:22px;letter-spacing:3px;min-height:26px;line-height:1.1;
+  text-shadow:0 2px 0 rgba(0,0,0,.94),0 0 12px rgba(255,255,255,.3);
+  transition:opacity .25s;
+}
+#stars.wanted{animation:wantedStarsGlow .46s steps(2,end) infinite}
+#stars.evading{animation:wantedStarsEvade 1.2s ease-in-out infinite alternate}
+@keyframes wantedStarsGlow{
+  0%{color:#fca5a5;text-shadow:0 2px 0 rgba(0,0,0,.95),0 0 14px rgba(239,68,68,.95),0 0 26px rgba(239,68,68,.55)}
+  100%{color:#93c5fd;text-shadow:0 2px 0 rgba(0,0,0,.95),0 0 14px rgba(59,130,246,.95),0 0 26px rgba(59,130,246,.55)}
+}
+@keyframes wantedStarsEvade{
+  from{opacity:.95;color:#fef3c7;text-shadow:0 2px 0 rgba(0,0,0,.92),0 0 10px rgba(255,213,74,.45)}
+  to{opacity:.32;color:#cbd5e1;text-shadow:0 2px 0 rgba(0,0,0,.92)}
+}
+#money{
+  font-family:"Barlow Condensed","DIN Condensed","Arial Narrow",Impact,system-ui,sans-serif;
+  font-size:32px;font-weight:900;color:#4ade80;font-variant-numeric:tabular-nums;
+  line-height:1.05;letter-spacing:.025em;
+  text-shadow:0 2px 0 rgba(0,0,0,.95),0 4px 16px rgba(0,0,0,.86);
+}
+#cashDeltas{position:relative;width:190px;height:0;overflow:visible;pointer-events:none}
+.cash-delta{
+  position:absolute;right:0;top:4px;white-space:nowrap;
+  font-family:"Barlow Condensed","DIN Condensed","Arial Narrow",Impact,system-ui,sans-serif;
+  font-size:21px;font-weight:900;letter-spacing:.02em;
+  text-shadow:0 2px 0 rgba(0,0,0,.94),0 3px 12px rgba(0,0,0,.82);
+  animation:cashDeltaFloat 1.45s cubic-bezier(.16,1,.3,1) forwards;
+}
+.cash-delta.pos{color:#34d399}
+.cash-delta.neg{color:#f87171}
+@keyframes cashDeltaFloat{
+  0%{opacity:0;transform:translateY(8px) scale(.9)}
+  16%{opacity:1;transform:translateY(0) scale(1.05)}
+  75%{opacity:1;transform:translateY(-24px) scale(1)}
+  100%{opacity:0;transform:translateY(-38px) scale(.95)}
+}
+
+/* Bottom-Right Speedometer + Radial RPM Arc */
+#br{position:absolute;right:16px;bottom:16px;padding:10px 16px 12px;text-align:right;min-width:196px}
+.rpm-wrap{display:flex;justify-content:flex-end;margin-bottom:2px}
+#rpmSvg{width:110px;height:66px;display:block;overflow:visible;filter:drop-shadow(0 2px 6px rgba(0,0,0,.65))}
+#rpmArc{transition:stroke .14s ease,filter .16s ease}
+#rpmArc.boosting{filter:drop-shadow(0 0 6px rgba(56,189,248,.95)) drop-shadow(0 0 12px rgba(168,85,247,.8))}
+.speed-row{display:flex;align-items:baseline;justify-content:flex-end;gap:8px;margin-top:-6px}
+#gear{font-size:12px;font-weight:800;padding:2px 7px;border-radius:6px;background:rgba(255,213,74,.18);border:1px solid rgba(255,213,74,.4);color:var(--gold);display:inline-block}
+#speed{font-size:29px;font-weight:900;min-height:34px;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+#vehstat{margin-top:7px;display:flex;flex-direction:column;gap:5px}
+.vbar-row{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:700;color:var(--muted)}
+.vbar-row>span{width:15px;text-align:center;flex-shrink:0}
+.vbar-track{flex:1;height:5px;background:rgba(255,255,255,.14);border-radius:99px;overflow:hidden}
+#fuel,#vhp,#nitro{height:100%;width:100%;border-radius:99px;transition:width .12s,box-shadow .16s}
+#fuel{background:var(--cyan)}
+#vhp{background:#22c55e}
+#nitro{background:linear-gradient(90deg,#6366f1 0%,#8b5cf6 52%,#22d3ee 100%);box-shadow:0 0 6px rgba(139,92,246,.42)}
+#nitro.boosting{background:linear-gradient(90deg,#a855f7 0%,#38bdf8 55%,#e0f2fe 100%);box-shadow:0 0 12px rgba(56,189,248,.95),0 0 22px rgba(168,85,247,.75);animation:nitroPulse .28s ease-in-out infinite alternate}
+.vbar-row.nitro-active>span{color:#a5f3fc;text-shadow:0 0 8px rgba(56,189,248,.95)}
+#br.boosting{border-color:rgba(56,189,248,.68);box-shadow:0 8px 30px rgba(0,0,0,.45),0 0 22px rgba(99,102,241,.42),inset 0 0 16px rgba(56,189,248,.16)}
+@keyframes nitroPulse{from{filter:brightness(1)}to{filter:brightness(1.28)}}
+#radio{font-size:12px;color:#cbd5e1;margin-top:6px;font-weight:600}
+
+/* Cinematic District Entry Banner (Bottom-Right Callout) */
+#districtBanner{
+  position:absolute;right:18px;bottom:224px;text-align:right;pointer-events:none;z-index:13;
+  opacity:0;transform:translateX(24px);
+  transition:opacity .42s ease,transform .48s cubic-bezier(.16,1,.3,1);
+}
+#districtBanner.show{opacity:1;transform:translateX(0)}
+#districtBanner.on-foot{bottom:28px}
+.db-district{
+  font-family:"Barlow Condensed","DIN Condensed","Arial Narrow",Impact,system-ui,sans-serif;
+  font-size:34px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#f8fafc;line-height:1;
+  text-shadow:0 2px 0 rgba(0,0,0,.95),0 4px 18px rgba(0,0,0,.85);
+}
+.db-street{
+  font-size:13.5px;font-weight:700;letter-spacing:.06em;color:#fcd34d;margin-top:3px;
+  text-shadow:0 2px 10px rgba(0,0,0,.96);
+}
+.db-street:empty{display:none}
+
+/* Police Radio Dispatch Subtitle Bar (Bottom-Center, clear above #help) */
+#dispatchSub{
+  position:absolute;bottom:76px;left:50%;transform:translateX(-50%) translateY(8px);z-index:18;
+  display:inline-flex;align-items:center;gap:10px;max-width:min(640px,calc(100vw - 580px));
+  padding:8px 16px;border-radius:10px;
+  background:linear-gradient(90deg,rgba(6,10,18,.88),rgba(11,18,32,.94),rgba(6,10,18,.88));
+  border:1px solid rgba(59,130,246,.45);
+  box-shadow:0 10px 28px rgba(0,0,0,.68),0 0 18px rgba(37,99,235,.22);
+  opacity:0;pointer-events:none;
+  transition:opacity .26s ease,transform .3s cubic-bezier(.16,1,.3,1);
+}
+#dispatchSub.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.disp-badge{
+  flex-shrink:0;font-size:10.5px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;
+  padding:3px 8px;border-radius:5px;
+  background:linear-gradient(135deg,rgba(245,158,11,.26),rgba(59,130,246,.34));
+  border:1px solid rgba(251,191,36,.52);color:#fde68a;text-shadow:0 1px 4px rgba(0,0,0,.9);
+}
+#dispatchText{font-size:14px;font-weight:600;color:#f8fafc;line-height:1.35;text-shadow:0 2px 6px rgba(0,0,0,.95)}
+
+/* Hollywood Cinematic Letterbox Bars */
+#cineBars{position:fixed;inset:0;pointer-events:none;z-index:14;opacity:0;transition:opacity .45s ease}
+#cineBars .cine-bar{position:absolute;left:0;right:0;height:7vh;background:#000;transition:transform .52s cubic-bezier(.22,1,.36,1)}
+#cineBars .cine-bar.top{top:0;transform:translateY(-100%)}
+#cineBars .cine-bar.bottom{bottom:0;transform:translateY(100%)}
+#cineBars.active{opacity:1}
+#cineBars.active .cine-bar{transform:translateY(0)}
+
+/* Screen-edge Speed Flash / Radar Strobe Overlay */
+#fxflash{position:fixed;inset:0;pointer-events:none;z-index:15;opacity:0;transition:opacity .18s ease-out}
+#fxflash.fx-nitro{opacity:1;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 56%,rgba(99,102,241,.22) 82%,rgba(34,211,238,.36) 100%);animation:speedEdgePulse .36s ease-in-out infinite alternate}
+#fxflash.fx-radar{opacity:1;background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.92),rgba(224,242,254,.68) 54%,rgba(255,255,255,.96) 100%);animation:radarFlash .46s cubic-bezier(.16,1,.3,1) forwards}
+#fxflash.fx-spray{opacity:1;background:radial-gradient(ellipse at 50% 50%,rgba(16,185,129,.14),rgba(52,211,153,.36) 100%);animation:softFade .52s ease-out forwards}
+#fxflash.fx-hit{opacity:1;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 48%,rgba(239,68,68,.52) 100%);animation:softFade .34s ease-out forwards}
+#fxflash.fx-passed{opacity:1;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 50%,rgba(255,213,74,.38) 100%);animation:softFade .68s ease-out forwards}
+@keyframes speedEdgePulse{from{opacity:.72}to{opacity:1}}
+@keyframes radarFlash{0%{opacity:1}18%{opacity:.95}100%{opacity:0}}
+@keyframes softFade{0%{opacity:.95}100%{opacity:0}}
+
+/* Toasts, Prompt, Help */
+#prompt{
+  position:absolute;left:50%;bottom:max(136px,17vh);transform:translateX(-50%);
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;
+  font-size:15.5px;font-weight:800;padding:7px 16px;border-radius:99px;
+  background:linear-gradient(135deg,rgba(8,12,20,.82),rgba(14,20,34,.76));
+  border:1px solid rgba(255,213,74,.44);color:#fef3c7;
+  box-shadow:0 10px 28px rgba(0,0,0,.52),0 0 18px rgba(255,213,74,.14);
+  backdrop-filter:blur(10px);
+  text-shadow:0 2px 8px #000;
+}
+#prompt:empty{display:none}
+#prompt .prompt-group{display:inline-flex;align-items:center;gap:8px}
+#prompt kbd,#prompt .prompt-key{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:26px;height:25px;padding:0 7px;border-radius:7px;
+  background:linear-gradient(180deg,rgba(255,213,74,.28),rgba(245,158,11,.16));
+  border:1px solid rgba(255,213,74,.78);color:#fffbeb;
+  font-family:inherit;font-size:12.5px;font-weight:900;letter-spacing:.04em;line-height:1;
+  box-shadow:0 2px 0 rgba(180,83,9,.72),0 0 12px rgba(255,213,74,.42),inset 0 1px 0 rgba(255,255,255,.32);
+  text-shadow:0 1px 3px rgba(0,0,0,.85);
+}
+#prompt .prompt-badge kbd,#prompt .prompt-key.sm{min-width:20px;height:20px;padding:0 5px;font-size:11px;border-radius:5px}
+#prompt .prompt-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-size:12.5px;font-weight:800;letter-spacing:.02em;background:linear-gradient(135deg,rgba(250,204,21,.22),rgba(245,158,11,.16));border:1px solid rgba(250,204,21,.62);color:#fde047;text-shadow:0 1px 4px rgba(0,0,0,.85)}
+#prompt .prompt-badge.active{background:linear-gradient(135deg,rgba(16,185,129,.28),rgba(250,204,21,.22));border-color:rgba(52,211,153,.72);color:#a7f3d0}
+#toasts{position:absolute;left:50%;top:48px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5px;width:min(480px,46vw);z-index:15}
+.toast{background:var(--glass-strong);border:1px solid rgba(255,213,74,.32);padding:7px 14px;border-radius:11px;font-size:13px;font-weight:600;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.45);animation:toastIn .25s;transition:opacity .4s}
+.toast.out{opacity:0}
+@keyframes toastIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+#help{
+  position:absolute;left:50%;bottom:12px;transform:translateX(-50%);
+  padding:8px 15px;font-size:11.5px;line-height:1.55;text-align:center;
+  max-width:min(680px,calc(100vw - 580px));color:#e2e8f0;
+  pointer-events:auto;cursor:pointer;transition:opacity .2s,padding .18s,border-radius .18s;
+}
+#help.compact{padding:5px 14px;border-radius:99px;font-size:11.5px;opacity:.86;white-space:nowrap}
+#help.compact:hover{opacity:1;border-color:rgba(255,213,74,.38)}
+#help.compact .help-full{display:none}
+#help:not(.compact) .help-compact{display:none}
+kbd{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.2);border-radius:5px;padding:1px 6px;font-family:inherit;font-weight:700;font-size:11px;color:var(--gold)}
+
+/* ================= GTA PHOTO MODE HUD ================= */
+#c.photo-golden{filter:sepia(.24) saturate(1.36) contrast(1.06) brightness(1.04)}
+#c.photo-cinema{filter:contrast(1.18) saturate(1.12) brightness(.96)}
+#c.photo-noir{filter:grayscale(1) contrast(1.28) brightness(.95)}
+#photoHud{
+  position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:26;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;
+  max-width:calc(100vw - 32px);padding:9px 14px;border-radius:16px;
+  background:linear-gradient(135deg,rgba(8,13,22,.86),rgba(12,19,32,.78));
+  border:1px solid rgba(255,213,74,.36);
+  box-shadow:0 16px 42px rgba(0,0,0,.64),0 0 24px rgba(255,213,74,.12),inset 0 1px 0 rgba(255,255,255,.14);
+  backdrop-filter:blur(16px);pointer-events:auto;
+  animation:photoHudIn .22s cubic-bezier(.16,1,.3,1);
+}
+@keyframes photoHudIn{from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+.photo-badge{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:10px;
+  background:rgba(255,213,74,.14);border:1px solid rgba(255,213,74,.35);
+  color:var(--gold);font-size:11.5px;font-weight:900;letter-spacing:.12em;white-space:nowrap;
+}
+.photo-sep{width:1px;height:22px;background:rgba(255,255,255,.14)}
+.photo-fov-group{
+  display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:10px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.11);
+}
+.photo-fov-lbl{font-size:10.5px;font-weight:800;letter-spacing:.1em;color:var(--muted);padding:0 3px}
+#photoFovVal{min-width:36px;text-align:center;font-size:12.5px;font-weight:800;color:#f8fafc;font-variant-numeric:tabular-nums}
+.photo-btn{
+  font:700 12.5px inherit;cursor:pointer;white-space:nowrap;
+  background:rgba(255,255,255,.08);color:#f1f5f9;border:1px solid rgba(255,255,255,.14);
+  padding:7px 12px;border-radius:10px;
+  transition:transform .12s,background .15s,border-color .15s,box-shadow .15s;
+}
+.photo-btn:hover{background:rgba(255,255,255,.16);border-color:rgba(255,213,74,.45);transform:translateY(-1px)}
+.photo-icon-btn{padding:4px 10px;min-width:28px;font-size:14px;font-weight:900;line-height:1.1;border-radius:8px}
+.photo-snap{
+  background:linear-gradient(135deg,#ffd54a,#f59e0b);color:#111827;border-color:rgba(255,243,199,.5);
+  font-weight:900;box-shadow:0 6px 18px rgba(245,158,11,.34);
+}
+.photo-snap:hover{background:linear-gradient(135deg,#fde047,#fbbf24);box-shadow:0 8px 24px rgba(245,158,11,.5);border-color:#fef3c7}
+.photo-exit{background:rgba(239,68,68,.16);color:#fecaca;border-color:rgba(239,68,68,.42)}
+.photo-exit:hover{background:rgba(239,68,68,.3);border-color:rgba(248,113,113,.75);color:#fff}
+
+/* ================= GTA V WASTED / BUSTED FULL-WIDTH BAND ================= */
+#dead{
+  position:fixed;inset:0;z-index:25;
+  background:radial-gradient(circle at 50% 48%,rgba(120,0,0,.28) 0%,rgba(6,4,6,.82) 78%);
+  display:flex;align-items:center;justify-content:center;pointer-events:none;
+  backdrop-filter:blur(5px) saturate(.26);animation:deadBgIn .4s ease-out;
+}
+#dead .dead-band{
+  width:100%;padding:28px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  background:linear-gradient(180deg,rgba(8,10,14,.74) 0%,rgba(6,8,12,.92) 50%,rgba(8,10,14,.74) 100%);
+  backdrop-filter:blur(12px);
+  border-top:2px solid rgba(248,113,113,.85);
+  border-bottom:2px solid rgba(248,113,113,.85);
+  box-shadow:0 0 70px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.08),inset 0 -1px 0 rgba(255,255,255,.08);
+}
+#dead div{
+  font-family:Impact,"Barlow Condensed","Arial Black",system-ui,sans-serif;
+  font-size:clamp(54px,9.6vw,118px);font-weight:900;letter-spacing:.26em;padding-left:.26em;line-height:1;
+  color:#ff4545;text-transform:uppercase;
+  text-shadow:0 0 38px rgba(239,68,68,.55),0 8px 26px rgba(0,0,0,.92),0 2px 0 #7f1d1d;
+  animation:deadSlam .52s cubic-bezier(.16,1,.3,1);
+}
+#dead small{
+  font-size:clamp(13px,1.6vw,17px);letter-spacing:.12em;text-transform:uppercase;
+  color:#fecaca;font-weight:700;text-shadow:0 2px 12px #000;
+  background:rgba(15,4,4,.58);border:1px solid rgba(248,113,113,.32);padding:6px 18px;border-radius:99px;
+}
+#dead.busted{
+  background:radial-gradient(circle at 50% 48%,rgba(29,78,216,.28) 0%,rgba(8,12,24,.84) 78%);
+  animation:bustedPulse 1.0s ease-in-out infinite alternate;
+}
+#dead.busted .dead-band{
+  border-top-color:rgba(96,165,250,.9);border-bottom-color:rgba(239,68,68,.9);
+  animation:bustedBandBorder .7s steps(2,end) infinite;
+}
+#dead.busted div{color:#60a5fa;text-shadow:0 0 38px rgba(59,130,246,.72),0 8px 26px rgba(0,0,0,.92),0 2px 0 #1e3a8a}
+#dead.busted small{color:#dbeafe;background:rgba(7,16,36,.64);border-color:rgba(96,165,250,.38)}
+@keyframes deadBgIn{from{opacity:0}to{opacity:1}}
+@keyframes deadSlam{0%{opacity:0;transform:scale(1.18);letter-spacing:.36em}100%{opacity:1;transform:scale(1);letter-spacing:.26em}}
+@keyframes bustedPulse{from{box-shadow:inset 0 0 90px rgba(239,68,68,.35)}to{box-shadow:inset 0 0 90px rgba(59,130,246,.42)}}
+@keyframes bustedBandBorder{
+  0%{border-top-color:rgba(239,68,68,.9);border-bottom-color:rgba(59,130,246,.9)}
+  100%{border-top-color:rgba(59,130,246,.9);border-bottom-color:rgba(239,68,68,.9)}
+}
+
+/* ================= GTA V CINEMATIC FULL-WIDTH BANNER ================= */
+#cinematicBanner{
+  position:fixed;inset:0;z-index:24;display:flex;align-items:center;justify-content:center;
+  pointer-events:none;opacity:0;transition:opacity .32s ease;
+}
+#cinematicBanner.show{opacity:1}
+#cbBand{
+  width:100%;padding:24px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  background:linear-gradient(180deg,rgba(7,10,16,.72) 0%,rgba(8,12,20,.92) 50%,rgba(7,10,16,.72) 100%);
+  backdrop-filter:blur(10px);
+  border-top:2px solid rgba(255,213,74,.85);
+  border-bottom:2px solid rgba(255,213,74,.85);
+  box-shadow:0 12px 54px rgba(0,0,0,.72);
+  transform:scaleY(.88);opacity:0;
+  transition:transform .38s cubic-bezier(.16,1,.3,1),opacity .28s ease;
+}
+#cinematicBanner.show #cbBand{transform:scaleY(1);opacity:1}
+#cbKicker{font-size:11.5px;font-weight:800;letter-spacing:.34em;text-transform:uppercase;color:#fde68a;opacity:.92}
+#cbKicker:empty{display:none}
+#cbTitle{
+  font-family:Impact,"Barlow Condensed","Arial Black",system-ui,sans-serif;
+  font-size:clamp(38px,6.8vw,78px);font-weight:900;letter-spacing:.18em;padding-left:.18em;
+  line-height:1.02;text-transform:uppercase;text-align:center;
+  color:#ffd54a;text-shadow:0 0 32px rgba(255,213,74,.45),0 6px 20px rgba(0,0,0,.92),0 2px 0 #78350f;
+}
+#cbSub{
+  font-size:clamp(13px,1.5vw,16.5px);font-weight:700;letter-spacing:.08em;color:#e2e8f0;
+  text-shadow:0 2px 10px rgba(0,0,0,.92);text-align:center;
+}
+#cbSub:empty{display:none}
+#cbReward{
+  margin-top:4px;padding:5px 16px;border-radius:99px;font-size:15px;font-weight:900;letter-spacing:.06em;
+  color:#d1fae5;background:linear-gradient(135deg,rgba(16,185,129,.34),rgba(5,150,105,.52));
+  border:1px solid rgba(52,211,153,.72);box-shadow:0 0 18px rgba(16,185,129,.42);
+  text-shadow:0 1px 4px rgba(0,0,0,.88);
+}
+#cbReward:empty{display:none}
+/* Banner Kind Variants */
+#cinematicBanner.kind-race #cbBand{
+  border-top-color:rgba(34,211,238,.92);border-bottom-color:rgba(255,213,74,.9);
+  box-shadow:0 12px 54px rgba(0,0,0,.74),0 0 32px rgba(34,211,238,.22);
+}
+#cinematicBanner.kind-race #cbKicker{color:#67e8f9}
+#cinematicBanner.kind-race #cbTitle{
+  background:linear-gradient(90deg,#67e8f9 0%,#e0f2fe 45%,#ffd54a 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 4px 14px rgba(34,211,238,.45));text-shadow:none;
+}
+#cinematicBanner.kind-wasted #cbBand{border-top-color:rgba(239,68,68,.92);border-bottom-color:rgba(239,68,68,.92)}
+#cinematicBanner.kind-wasted #cbKicker{color:#fca5a5}
+#cinematicBanner.kind-wasted #cbTitle{color:#ff4545;text-shadow:0 0 34px rgba(239,68,68,.62),0 6px 22px rgba(0,0,0,.92),0 2px 0 #7f1d1d}
+#cinematicBanner.kind-busted #cbBand{animation:bustedBandBorder .6s steps(2,end) infinite}
+#cinematicBanner.kind-busted #cbKicker{color:#93c5fd}
+#cinematicBanner.kind-busted #cbTitle{color:#60a5fa;text-shadow:0 0 36px rgba(59,130,246,.72),0 6px 22px rgba(0,0,0,.92),0 2px 0 #1e3a8a}
+
+/* ================= GTA V HOLD-Q RADIAL WHEEL ================= */
+#radialWheel{
+  position:fixed;inset:0;z-index:22;display:flex;align-items:center;justify-content:center;
+  background:rgba(4,8,15,.44);backdrop-filter:blur(4px);
+  pointer-events:auto;
+}
+.rw-shell{
+  position:relative;width:320px;height:320px;display:flex;align-items:center;justify-content:center;
+  animation:rwPopIn .18s cubic-bezier(.16,1,.3,1);
+}
+@keyframes rwPopIn{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
+#rwSvg{width:320px;height:320px;display:block;overflow:visible;filter:drop-shadow(0 14px 36px rgba(0,0,0,.72))}
+.rw-wedge{cursor:pointer}
+.rw-wedge path{
+  fill:rgba(10,15,24,.78);stroke:rgba(255,255,255,.16);stroke-width:1.4;
+  transition:fill .1s ease,stroke .1s ease,transform .12s ease;
+  transform-origin:160px 160px;
+}
+.rw-wedge.is-current path{stroke:rgba(255,213,74,.55);stroke-width:1.8}
+.rw-wedge.active path{
+  fill:rgba(245,158,11,.34);stroke:#ffd54a;stroke-width:2.4;
+  filter:drop-shadow(0 0 12px rgba(255,213,74,.45));
+}
+.rw-wedge .rw-icon{font-size:21px;pointer-events:none;user-select:none}
+.rw-wedge .rw-short{font-size:9.5px;font-weight:800;fill:#cbd5e1;letter-spacing:.03em;pointer-events:none;user-select:none}
+.rw-wedge.active .rw-short{fill:#fef3c7}
+.rw-center{
+  position:absolute;width:112px;height:112px;border-radius:50%;
+  background:radial-gradient(circle at 50% 35%,rgba(18,26,40,.94),rgba(7,11,18,.96));
+  border:2px solid rgba(255,255,255,.18);
+  box-shadow:0 8px 24px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.12);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  padding:8px;pointer-events:none;transition:border-color .12s,box-shadow .12s;
+}
+.rw-center.active{
+  border-color:rgba(255,213,74,.82);
+  box-shadow:0 8px 26px rgba(0,0,0,.72),0 0 18px rgba(255,213,74,.28);
+}
+#rwCenterIcon{font-size:24px;line-height:1.1}
+#rwCenterLabel{font-size:11.5px;font-weight:800;color:#f8fafc;line-height:1.2;margin-top:4px;max-width:96px;overflow:hidden;text-overflow:ellipsis}
+#rwCenterHint{font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);margin-top:3px;opacity:.9}
+
+/* ================= BIG MAP ================= */
+#bigmap{position:fixed;inset:0;z-index:30;background:rgba(5,8,13,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px}
+#bmbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;width:min(1520px,calc(100% - 12px));padding:9px 14px;background:var(--glass);border:1px solid var(--border);border-radius:12px}
+#bmSelectedInfo{font-size:13px;font-weight:700;color:#e2e8f0}
+.bm-legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11.5px;color:#cbd5e1}
+.bm-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.bm-actions{display:flex;gap:7px;flex-wrap:wrap}
+#bm{max-width:100%;max-height:calc(100% - 104px);flex:0 0 auto;cursor:crosshair;border:1px solid rgba(255,213,74,.25);border-radius:10px;box-shadow:0 12px 42px rgba(0,0,0,.7)}
+#bmhint{font-size:12px;color:var(--muted);text-align:center}
+
+/* ================= RESPONSIVE ================= */
+@media(max-width:960px){
+  #help{display:none}
+}
+@media(max-width:900px){
+  .missions-cols{grid-template-columns:1fr}
+  #topstrip{top:8px;font-size:11.5px;padding:5px 10px}
+}
+@media(max-width:720px){
+  #miniw{width:176px;left:10px;bottom:10px}
+  #mini{width:176px;height:108px}
+  #loc{font-size:10.5px;padding:3px 6px}
+  .tl-stack{width:min(220px,50vw);left:10px;top:10px}
+  #mission{padding:8px 10px}
+  #mstep{font-size:12px}
+  #bl{right:10px;top:10px}
+  #stars{font-size:17px}
+  #money{font-size:23px}
+  #br{min-width:146px;padding:8px 11px;right:10px;bottom:10px}
+  #rpmSvg{width:86px;height:52px}
+  #speed{font-size:22px}
+  #districtBanner{right:12px;bottom:178px}
+  .db-district{font-size:24px}
+  #dispatchSub{bottom:20px;max-width:86vw;font-size:12px;padding:6px 11px}
+  #menu{padding:12px 10px 30px}
+  #menuPanels{padding:13px}
+  #bmbar{font-size:11.5px}
+  #photoHud{bottom:12px;padding:7px 10px;gap:6px}
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="loading">
+  <div id="loadingMsg" class="load-msg">Ankara yükleniyor…</div>
+  <div class="load-bar-track" aria-hidden="true"><div class="load-bar-fill"></div></div>
+  <div id="loadingTip" class="load-tip">İpucu: Q tuşuna basılı tutarak ağır çekim Radyo &amp; Mekanik Çarkını açabilirsin</div>
+</div>
+
+<div id="menu">
+  <div class="menu-shell">
+    <header class="menu-header">
+      <div class="brand">
+        <div class="brand-kicker">
+          <span class="studio-badge"><span class="dot"></span> ANKARA • AAA OPEN WORLD EDITION</span>
+          <span class="brand-meta">OPENSTREETMAP • GERÇEK ÖLÇEK • 3D AÇIK DÜNYA</span>
+        </div>
+        <h1>ANKARA GERÇEK HARİTA</h1>
+        <div class="city">REALISTIC OPEN WORLD</div>
+        <div class="sub">Çankaya, Altındağ, Mamak, Keçiören, Pursaklar, Yenimahalle, Etimesgut</div>
+      </div>
+      <div class="header-actions">
+        <div id="btnContinueWrap" class="hidden">
+          <span id="continueMeta"></span>
+          <button type="button" class="btn-gold btn-sm" id="btnContinue">▶ Devam Et</button>
+        </div>
+        <button type="button" class="btn-ghost btn-sm hidden" id="btnResumeGame">↩ Oyuna Dön</button>
+      </div>
+    </header>
+
+    <nav id="menuTabs" aria-label="Ana menü">
+      <button type="button" class="mtab" data-tab="play">▶ Oyna</button>
+      <button type="button" class="mtab active" data-tab="chars">👥 Karakter</button>
+      <button type="button" class="mtab" data-tab="garage">🚗 Garaj</button>
+      <button type="button" class="mtab" data-tab="missions">📋 Görevler</button>
+      <button type="button" class="mtab" data-tab="map">🗺 Harita</button>
+      <button type="button" class="mtab" data-tab="settings">⚙ Ayarlar</button>
+      <button type="button" class="mtab" data-tab="controls">🎮 Kontroller</button>
+    </nav>
+
+    <main id="menuPanels">
+      <!-- OYNA / DEVAM ET -->
+      <section class="mpanel hidden" data-panel="play">
+        <div class="panel-head">
+          <h2>Oyna / Devam Et</h2>
+          <span>Gerçek Ankara caddeleri, dinamik hava durumu &amp; açık dünya görevleri</span>
+        </div>
+        <div class="save-hero" id="playSaveCard"></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+          <button type="button" class="btn-gold" id="btnGoChars">👥 Karakter Seç / Yeni Oyun</button>
+        </div>
+        <div class="feature-grid">
+          <div class="fcard"><div class="fic">🧭</div><b>Gerçek Ankara GPS</b><p>Haritada (M) herhangi bir noktaya sol tıkla, yol ağı üzerinde canlı mavi rota çizilsin.</p></div>
+          <div class="fcard"><div class="fic">🌦</div><b>5 Hava Durumu &amp; Ses</b><p>Açık, Bulutlu, Yağmurlu, Sisli ve Karlı atmosfer; şimşek, rüzgar, motor ve 5 radyo istasyonu.</p></div>
+          <div class="fcard"><div class="fic">🚇</div><b>Kara, Ray ve Hava</b><p>Otomobil, Spor, SUV, Taksi, Dolmuş, EGO Otobüsü, Metro, Banliyö Treni, Helikopter ve Uçak.</p></div>
+          <div class="fcard"><div class="fic">⭐</div><b>23 Hikâye + 8 Ek Görev</b><p>9 karakterin hikâye görevlerine ek olarak Hacı Bayram, Söğütözü, Atatürk Bulvarı ve polis takibi.</p></div>
+        </div>
+      </section>
+
+      <!-- KARAKTER SEÇİMİ (#cards preserved!) -->
+      <section class="mpanel" data-panel="chars">
+        <div class="panel-head">
+          <h2>Karakter Seçimi</h2>
+          <span>9 özgün Ankaralı karakter — kendi başlangıç noktası, aracı ve görevleriyle</span>
+        </div>
+        <div id="cards"></div>
+      </section>
+
+      <!-- GARAJ -->
+      <section class="mpanel hidden" data-panel="garage">
+        <div class="panel-head">
+          <h2>Garaj</h2>
+          <span>İstediğin aracı seç, rengini belirle ve Ankara caddelerinde sür</span>
+        </div>
+        <div class="color-bar"><span>Gövde Rengi:</span><div id="garageColors"></div></div>
+        <div id="garageGrid"></div>
+      </section>
+
+      <!-- GÖREVLER -->
+      <section class="mpanel hidden" data-panel="missions">
+        <div class="panel-head">
+          <h2>Görevler</h2>
+          <span>Hikâye görevleri ve 8 tekrar oynanabilir Ankara serbest sözleşmesi</span>
+        </div>
+        <div class="missions-cols">
+          <div>
+            <div class="mcol-title">Hikâye Görevleri</div>
+            <div id="storyMissionsList" class="mlist"></div>
+          </div>
+          <div>
+            <div class="mcol-title">Ankara Serbest Görevler (8)</div>
+            <div id="sideMissionsList" class="mlist"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- HARİTA -->
+      <section class="mpanel hidden" data-panel="map">
+        <div class="panel-head">
+          <h2>Ankara Haritası &amp; Hızlı Rota</h2>
+          <span>Büyük haritada sol tıkla GPS rotası oluştur, Shift+Tık ile ışınlan</span>
+        </div>
+        <div class="map-tab-box">
+          <div><button type="button" class="btn-gold" id="btnOpenBigMap">🗺 Büyük Haritayı Aç (M)</button></div>
+          <div style="font-size:12px;color:var(--muted);margin-top:4px">Hızlı Nokta Seç (GPS rotası çiz &amp; haritayı aç):</div>
+          <div id="mapQuickJumps" class="pill-grid"></div>
+        </div>
+      </section>
+
+      <!-- AYARLAR -->
+      <section class="mpanel hidden" data-panel="settings">
+        <div class="panel-head">
+          <h2>Ayarlar</h2>
+          <span>Grafik kalitesi, hava durumu, saat, ses ve yoğunluk tercihleri otomatik kaydedilir</span>
+        </div>
+        <div id="settingsContent"></div>
+      </section>
+
+      <!-- KONTROLLER -->
+      <section class="mpanel hidden" data-panel="controls">
+        <div class="panel-head">
+          <h2>Kontroller</h2>
+          <span>Değiştirmek istediğin eylemin tuş kutusuna tıkla (Esc: iptal)</span>
+        </div>
+        <div id="controlsGrid"></div>
+        <div style="margin-top:14px"><button type="button" class="btn-ghost btn-sm" id="btnResetKeys">↺ Varsayılan Tuşlara Dön</button></div>
+      </section>
+    </main>
+
+    <p class="note">Gerçek OpenStreetMap Ankara verisi (© OpenStreetMap katkıcıları, ODbL): sokaklar, binalar, parklar, raylar, metro, banliyö treni, Etimesgut Havalimanı, uçak, helikopter ve simge yapılar. Esenboğa, Sincan ve Gölbaşı için ek veri gerekir.</p>
+  </div>
+</div>
+
+<div id="hud" class="hidden">
+  <div id="topstrip" class="panel">
+    <span id="tclock">☀ 10:12 • Açık</span>
+    <span class="sep"></span>
+    <span id="camBadge">[V] 3. Şahıs</span>
+    <span class="sep"></span>
+    <span id="perf">60 FPS</span>
+  </div>
+
+  <div class="tl-stack">
+    <div id="mission" class="panel"><div id="mtitle"></div><div id="mstep"></div><div id="mdist"></div><div id="mbarw"><div id="mbar"></div></div></div>
+    <div id="gpspill" class="panel hidden"><span id="gpsName"></span><span id="gpsDist"></span></div>
+  </div>
+
+  <div id="bl">
+    <div id="stars"></div>
+    <div id="money">₺ 0</div>
+    <div id="cashDeltas"></div>
+  </div>
+
+  <div id="miniw">
+    <canvas id="mini" width="256" height="156"></canvas>
+    <div class="radar-bars">
+      <div id="hpw"><div id="hp"></div></div>
+      <div id="stamw"><div id="stam"></div></div>
+      <div id="radarNitrow"><div id="radarNitro"></div></div>
+    </div>
+    <div id="loc" class="panel"></div>
+  </div>
+
+  <div id="toasts"></div>
+  <div id="prompt"></div>
+
+  <div id="districtBanner" aria-hidden="true">
+    <div class="db-district" id="dbDistrict"></div>
+    <div class="db-street" id="dbStreet"></div>
+  </div>
+
+  <div id="dispatchSub" class="hidden" aria-live="polite">
+    <span class="disp-badge">📻 TELSİZ</span>
+    <span id="dispatchText"></span>
+  </div>
+
+  <div id="br" class="panel">
+    <div class="rpm-wrap">
+      <svg id="rpmSvg" viewBox="0 0 110 66" aria-hidden="true">
+        <path id="rpmTrack" d="M 13 58 A 42 42 0 0 1 97 58" fill="none" stroke="rgba(255,255,255,0.13)" stroke-width="6.5" stroke-linecap="round"/>
+        <path id="rpmRedline" d="M 88.98 33.31 A 42 42 0 0 1 97 58" fill="none" stroke="rgba(239,68,68,0.34)" stroke-width="6.5" stroke-linecap="round"/>
+        <path id="rpmArc" d="M 13 58 A 42 42 0 0 1 97 58" fill="none" stroke="#facc15" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="131.95" stroke-dashoffset="131.95"/>
+        <g stroke="rgba(255,255,255,0.28)" stroke-width="1.2">
+          <line x1="20" y1="58" x2="24" y2="58"/>
+          <line x1="30.25" y1="33.25" x2="33.08" y2="36.08"/>
+          <line x1="55" y1="23" x2="55" y2="27"/>
+          <line x1="79.75" y1="33.25" x2="76.92" y2="36.08"/>
+          <line x1="90" y1="58" x2="86" y2="58"/>
+        </g>
+        <text id="rpmLabel" x="55" y="55" text-anchor="middle" fill="#94a3b8" font-size="8.5" font-weight="800" letter-spacing="1.4">RPM</text>
+      </svg>
+    </div>
+    <div class="speed-row"><span id="gear" class="hidden">D1</span><div id="speed"></div></div>
+    <div id="vehstat" class="hidden">
+      <div class="vbar-row"><span>⛽</span><div class="vbar-track"><div id="fuel"></div></div></div>
+      <div class="vbar-row"><span>🔧</span><div class="vbar-track"><div id="vhp"></div></div></div>
+      <div class="vbar-row nitro-row"><span>⚡</span><div class="vbar-track"><div id="nitro"></div></div></div>
+    </div>
+    <div id="radio"></div>
+  </div>
+
+  <div id="help" class="panel compact" title="Genişletmek / daraltmak için H tuşuna bas veya tıkla"><span class="help-compact"><kbd>H</kbd> Yardım &nbsp;•&nbsp; <kbd>Q</kbd> Çark &nbsp;•&nbsp; <kbd>P</kbd> Fotoğraf &nbsp;•&nbsp; <kbd>V</kbd> Kamera</span><span class="help-full"><kbd>WASD</kbd> hareket &nbsp; <kbd>Shift</kbd> koş/nitro &nbsp; <kbd>E</kbd> bin/in &nbsp; <kbd>Q</kbd> çark &nbsp; <kbd>P</kbd> fotoğraf &nbsp; <kbd>V</kbd> kamera &nbsp; <kbd>Space</kbd> zıpla/fren &nbsp; <kbd>J/K</kbd> dövüş &nbsp; <kbd>F</kbd> korna &nbsp; <kbd>R</kbd> radyo &nbsp; <kbd>M</kbd> harita &nbsp; <kbd>T</kbd> saat &nbsp; <kbd>Y</kbd> hava &nbsp; <kbd>G</kbd> grafik &nbsp; <kbd>H</kbd> daralt &nbsp; <kbd>Esc</kbd> menü</span></div>
+</div>
+
+<div id="photoHud" class="hidden" role="toolbar" aria-label="Fotoğraf Modu">
+  <span class="photo-badge">📷 FOTOĞRAF MODU</span>
+  <span class="photo-sep" aria-hidden="true"></span>
+  <button type="button" class="photo-btn" id="btnPhotoFilter">🎨 Filtre: Doğal</button>
+  <div class="photo-fov-group">
+    <span class="photo-fov-lbl">FOV</span>
+    <button type="button" class="photo-btn photo-icon-btn" id="btnPhotoFovDown" title="Yakınlaştır">−</button>
+    <span id="photoFovVal">55°</span>
+    <button type="button" class="photo-btn photo-icon-btn" id="btnPhotoFovUp" title="Uzaklaştır">+</button>
+  </div>
+  <button type="button" class="photo-btn photo-snap" id="btnPhotoSnap">📸 Fotoğraf İndir (PNG)</button>
+  <button type="button" class="photo-btn photo-exit" id="btnPhotoExit">✕ Çık (P)</button>
+</div>
+
+<div id="cineBars" aria-hidden="true">
+  <div class="cine-bar top"></div>
+  <div class="cine-bar bottom"></div>
+</div>
+
+<div id="fxflash" aria-hidden="true"></div>
+
+<div id="radialWheel" class="hidden" aria-hidden="true">
+  <div class="rw-shell">
+    <svg id="rwSvg" viewBox="0 0 320 320" width="320" height="320"></svg>
+    <div class="rw-center" id="rwCenter">
+      <div id="rwCenterIcon">✕</div>
+      <div id="rwCenterLabel">İptal</div>
+      <div id="rwCenterHint">SEÇMEK İÇİN KAYDIR</div>
+    </div>
+  </div>
+</div>
+
+<div id="cinematicBanner" class="hidden" aria-hidden="true">
+  <div id="cbBand">
+    <div id="cbKicker"></div>
+    <div id="cbTitle"></div>
+    <div id="cbSub"></div>
+    <div id="cbReward"></div>
+  </div>
+</div>
+
+<div id="dead" class="hidden"><section class="dead-band"><div>ÖLDÜN</div><small>Hastaneye kaldırılıyorsun… −₺200</small></section></div>
+
+<div id="bigmap" class="hidden">
+  <div id="bmbar">
+    <div id="bmSelectedInfo">GPS rotası çizmek için haritaya sol tıkla • Shift+Tık: Işınlan</div>
+    <div class="bm-legend">
+      <span><i style="background:#ffd54a"></i>Görev</span>
+      <span><i style="background:#22d3ee"></i>GPS</span>
+      <span><i style="background:#ef4444"></i>Polis</span>
+      <span><i style="background:#ea580c"></i>Akaryakıt</span>
+      <span><i style="background:#10b981"></i>Tamir/Boya</span>
+      <span><i style="background:#f59e0b"></i>Radar</span>
+      <span><i style="background:#38bdf8"></i>Metro</span>
+    </div>
+    <div class="bm-actions">
+      <button type="button" class="btn-gold btn-sm" id="bmTeleportBtn" disabled>⚡ Seçili Yere Işınlan</button>
+      <button type="button" class="btn-ghost btn-sm" id="bmClearBtn" disabled>✕ GPS Temizle</button>
+      <button type="button" class="btn-ghost btn-sm" id="bmCloseBtn">Kapat (M)</button>
+    </div>
+  </div>
+  <canvas id="bm"></canvas>
+  <div id="bmhint">M / Esc: kapat • Sol tık: GPS rotası oluştur • Shift + Sol tık: yola ışınlan • Tekerlek: yakınlaştır</div>
+</div>
+
+<script>/*THREE*/</script>
+<script>/*GAME*/</script>
+</body>
+</html>
